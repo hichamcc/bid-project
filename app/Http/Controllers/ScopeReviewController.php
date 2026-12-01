@@ -100,7 +100,9 @@ class ScopeReviewController extends Controller
         $sort = $request->input('sort');
         $direction = strtolower($request->input('direction')) === 'asc' ? 'asc' : 'desc';
 
-        if ($sort && isset($sortable[$sort])) {
+        if ($sort === 'project_number') {
+            \App\Support\JobNumber::orderBy($query, 'project_number', $direction)->orderByDesc('entry_date');
+        } elseif ($sort && isset($sortable[$sort])) {
             $query->orderBy($sortable[$sort], $direction)->orderByDesc('entry_date');
         } else {
             // Default ordering (most recent first).
@@ -577,15 +579,23 @@ class ScopeReviewController extends Controller
     }
 
     /**
-     * Next job number: {2-digit year}{sequence}. The year prefix never changes
-     * before December 31:
-     *   - continues from the highest number this year (26985 → 26986);
-     *   - after a 3-digit sequence runs out it moves to 4 digits (26999 → 261000);
-     *   - a new year starts its own 4-digit sequence (2027 → 270001).
+     * Next job number. The year prefix never changes before December 31.
+     *   - From 2027: {yy}-{seq}, 3 digits minimum: 27-001, 27-002 … 27-999, 27-1000.
+     *   - Up to 2026: {yy}{seq}: 26985 → 26986, and 26999 → 261000 once the
+     *     3-digit sequence runs out.
      */
     private function nextProjectNumber(): string
     {
         $yearPrefix = now()->format('y');
+
+        if ((int) $yearPrefix >= 27) {
+            $maxSeq = max(
+                $this->maxDashedSequence(Allocation::query(), 'job_number', $yearPrefix),
+                $this->maxDashedSequence(ScopeReview::query(), 'project_number', $yearPrefix)
+            );
+
+            return $yearPrefix . '-' . str_pad((string) ($maxSeq + 1), 3, '0', STR_PAD_LEFT);
+        }
 
         $maxForYear = max(
             (int) $this->maxNumericJobNumber(Allocation::query(), 'job_number', $yearPrefix),
@@ -613,6 +623,18 @@ class ScopeReviewController extends Controller
         return $query->whereRaw("{$column} REGEXP ?", ['^' . $prefix . '[0-9]{3,4}$'])
             ->orderByRaw("CAST({$column} AS UNSIGNED) DESC")
             ->value($column);
+    }
+
+    /**
+     * Highest sequence for a year in the 2027+ format: the part after the dash
+     * of "{yy}-{seq}" (27-042 → 42), or 0 when there is none yet.
+     */
+    private function maxDashedSequence($query, string $column, string $prefix): int
+    {
+        return (int) $query->toBase()
+            ->whereRaw("{$column} REGEXP ?", ['^' . $prefix . '-[0-9]{3,}$'])
+            ->selectRaw("MAX(CAST(SUBSTRING_INDEX({$column}, '-', -1) AS UNSIGNED)) AS seq")
+            ->value('seq');
     }
 
     /**

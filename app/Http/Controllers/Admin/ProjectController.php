@@ -10,6 +10,7 @@ use App\Models\Status;
 use App\Models\Type;
 use App\Models\User;
 use App\Models\Gc;
+use App\Support\JobNumber;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -103,7 +104,10 @@ class ProjectController extends Controller
             'created_at' => 'created_at'
         ];
         
-        if (array_key_exists($sortBy, $sortableColumns)) {
+        if ($sortBy === 'name') {
+            // Names start with the job number, so order them as numbers
+            JobNumber::orderBy($query, 'name', $sortDirection);
+        } elseif (array_key_exists($sortBy, $sortableColumns)) {
             $query->orderBy($sortableColumns[$sortBy], $sortDirection);
         } else {
             $query->orderBy('created_at', 'desc');
@@ -491,14 +495,10 @@ class ProjectController extends Controller
 
     private function deriveJobNumber(string $projectName, int $projectId): string
     {
-        // Mirrors Allocation::getProjectNameAttribute()'s prefix pattern
-        // (e.g. "1111A. Some Name" -> "1111A"). Falls back to the project id
-        // when no such prefix exists, since job_number must stay unique and
-        // manually-named projects often share the same free-text name.
-        if (preg_match('/^([^0-9]*[0-9]+[A-Za-z]*)\.\s*/', $projectName, $matches)) {
-            return trim($matches[1]);
-        }
-
-        return 'PRJ-' . $projectId;
+        // Same prefix pattern as Allocation::getProjectNameAttribute()
+        // (e.g. "1111A. Some Name" -> "1111A", "27-001A. Some Name" -> "27-001A").
+        // Falls back to the project id when no such prefix exists, since job_number
+        // must stay unique and manually-named projects often share the same free-text name.
+        return JobNumber::fromName($projectName) ?? 'PRJ-' . $projectId;
     }
 }

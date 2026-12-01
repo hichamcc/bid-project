@@ -64,7 +64,9 @@ class ProgressController extends Controller
             'total_sqft', 'total_lnft', 'total_sinks', 'total_slabs', 'total_hours'
         ];
         
-        if (in_array($sortBy, $allowedSorts)) {
+        if ($sortBy === 'job_number') {
+            \App\Support\JobNumber::orderBy($query, 'job_number', $sortDirection);
+        } elseif (in_array($sortBy, $allowedSorts)) {
             $query->orderBy($sortBy, $sortDirection);
         } else {
             $query->orderBy('created_at', 'desc');

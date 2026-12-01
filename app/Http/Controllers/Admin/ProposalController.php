@@ -176,6 +176,8 @@ class ProposalController extends Controller
                 $query->join('projects', 'proposals.project_id', '=', 'projects.id')
                       ->orderBy('projects.gc', $sortDirection)
                       ->select('proposals.*'); // Make sure we only select proposal fields
+            } elseif ($sortBy === 'job_number') {
+                \App\Support\JobNumber::orderBy($query, 'job_number', $sortDirection);
             } else {
                 $query->orderBy($sortBy, $sortDirection);
             }

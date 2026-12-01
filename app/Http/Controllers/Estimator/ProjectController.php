@@ -80,7 +80,10 @@ class ProjectController extends Controller
             'created_at' => 'created_at'
         ];
         
-        if (array_key_exists($sortBy, $sortableColumns)) {
+        if ($sortBy === 'name') {
+            // Names start with the job number, so order them as numbers
+            \App\Support\JobNumber::orderBy($query, 'name', $sortDirection);
+        } elseif (array_key_exists($sortBy, $sortableColumns)) {
             $query->orderBy($sortableColumns[$sortBy], $sortDirection);
         } else {
             $query->orderBy('created_at', 'desc');
