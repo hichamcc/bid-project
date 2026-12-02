@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\JobAssignedMail;
+use App\Mail\JobCancelledMail;
 use App\Mail\JobDueDateChangedMail;
 use App\Mail\JobRemovedMail;
 use App\Models\Allocation;
@@ -255,9 +256,13 @@ class AllocationController extends Controller
         }
 
         // Hard delete all projects for this allocation with this GC
-        Project::where('allocation_id', $allocation->id)
+        $gcProjects = Project::with('assignedTo')
+            ->where('allocation_id', $allocation->id)
             ->where('gc', $gcName)
-            ->delete();
+            ->get();
+        $title = $this->cancelTitle($allocation);
+
+        Project::whereIn('id', $gcProjects->pluck('id'))->delete();
 
         // Remove the GC from the other_gc JSON on remaining projects
         $allocation->projects()->where('gc', '!=', $gcName)->get()
@@ -270,15 +275,44 @@ class AllocationController extends Controller
                 }
             });
 
+        // Tell each estimator who had this GC
+        JobCancelledMail::sendAll(
+            $gcProjects->pluck('assignedTo')->filter()->unique('id')
+                ->map(fn($u) => [$u->email, new JobCancelledMail($u->name, $title, [$gcName], JobCancelledMail::SCOPE_GC)])
+                ->all()
+        );
+
         return back()->with('success', "GC '{$gcName}' removed.");
+    }
+
+    /** "26989 — NCSSM ROYALL RESIDENCE HALL" for the cancel/remove emails. */
+    private function cancelTitle(Allocation $allocation): string
+    {
+        $name = $allocation->project_name;
+
+        return $allocation->job_number . ($name ? " — {$name}" : '');
     }
 
     public function destroy(Allocation $allocation)
     {
+        // Collect who to notify before the projects are gone: every estimator on the job,
+        // with the GCs they had on it (sent whether they already submitted or not).
+        $allocation->load(['estimators', 'projects']);
+        $title    = $this->cancelTitle($allocation);
+        $messages = $allocation->estimators->map(function ($estimator) use ($allocation, $title) {
+            $gcNames = $allocation->projects
+                ->filter(fn($p) => (int) $p->assigned_to === (int) $estimator->id)
+                ->pluck('gc')->filter()->unique()->values()->all();
+
+            return [$estimator->email, new JobCancelledMail($estimator->name, $title, $gcNames)];
+        })->all();
+
         // Delete all linked projects first
         $allocation->projects()->delete();
 
         $allocation->delete();
+
+        JobCancelledMail::sendAll($messages);
 
         return redirect()->route('admin.allocation.index')
             ->with('success', 'Allocation deleted.');

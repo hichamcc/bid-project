@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\JobCancelledMail;
 use App\Mail\JobReopenedMail;
 use App\Models\Allocation;
 use App\Models\Project;
@@ -334,7 +335,38 @@ class ProjectController extends Controller
             abort(403, 'Only administrators can delete projects.');
         }
 
-        $project->delete();
+        $estimator    = $project->assignedTo;
+        $allocationId = $project->allocation_id;
+
+        $stillOnJob   = false; // estimator keeps other projects (GCs) in the same job
+
+        DB::transaction(function () use ($project, $estimator, $allocationId, &$stillOnJob) {
+            $project->delete();
+
+            // Keep Distribution/workload in sync: once the estimator has no project left in
+            // the job they leave it, and a job with no projects left is removed.
+            $allocation = $allocationId ? Allocation::find($allocationId) : null;
+            if (!$allocation) {
+                return;
+            }
+            $stillOnJob = $estimator
+                && Project::where('allocation_id', $allocation->id)->where('assigned_to', $estimator->id)->exists();
+
+            if (!Project::where('allocation_id', $allocation->id)->exists()) {
+                $allocation->delete();
+            } elseif ($estimator && !$stillOnJob) {
+                $allocation->estimators()->detach($estimator->id);
+            }
+        });
+
+        // "GC Removed" when they still work on the job for other GCs, otherwise "Job Cancelled"
+        if ($estimator) {
+            $scope = $stillOnJob && $project->gc ? JobCancelledMail::SCOPE_GC : JobCancelledMail::SCOPE_PROJECT;
+            JobCancelledMail::sendAll([[
+                $estimator->email,
+                new JobCancelledMail($estimator->name, $project->name, array_filter([$project->gc]), $scope),
+            ]]);
+        }
 
         return redirect()->route('admin.projects.index')
             ->with('success', 'Project deleted successfully.');
