@@ -235,24 +235,39 @@
                             $('#edit_other_gc').select2({ placeholder: 'Select Other GCs', allowClear: true });
                             $('#edit_other_gc').on('change', updateEditOtherGcFields);
 
+                            // Rebuilt on every selection change: keep what was already typed for GCs
+                            // that stay selected, and escape names (quotes, &, < in GC names).
                             function updateEditOtherGcFields() {
                                 var selected = $('#edit_other_gc').val() || [];
                                 var container = $('#edit_other_gc_details');
+                                var typed = {};
+                                container.children('[data-gc]').each(function () {
+                                    typed[$(this).attr('data-gc')] = {
+                                        due_date: $(this).find('[data-field="due_date"]').val(),
+                                        web_link: $(this).find('[data-field="web_link"]').val(),
+                                    };
+                                });
                                 container.empty();
                                 selected.forEach(function (gcName) {
                                     if (!gcName) return;
-                                    container.append(
+                                    var block = $(
                                         '<div class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-200 dark:border-gray-600">' +
-                                        '<p class="text-sm font-medium text-gray-800 dark:text-gray-200 mb-2">' + gcName + '</p>' +
+                                        '<p class="text-sm font-medium text-gray-800 dark:text-gray-200 mb-2"></p>' +
                                         '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
                                         '<div><label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Due Date</label>' +
-                                        '<input type="date" name="other_gc_data[' + gcName + '][due_date]" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"></div>' +
+                                        '<input type="date" data-field="due_date" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"></div>' +
                                         '<div><label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Web Link</label>' +
-                                        '<input type="url" name="other_gc_data[' + gcName + '][web_link]" placeholder="https://example.com" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"></div>' +
+                                        '<input type="url" data-field="web_link" placeholder="https://example.com" class="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"></div>' +
                                         '</div>' +
-                                        '<input type="hidden" name="other_gc_names[]" value="' + gcName + '">' +
+                                        '<input type="hidden" name="other_gc_names[]">' +
                                         '</div>'
                                     );
+                                    block.attr('data-gc', gcName);
+                                    block.find('p').text(gcName);
+                                    block.find('[data-field="due_date"]').attr('name', 'other_gc_data[' + gcName + '][due_date]').val(typed[gcName]?.due_date || '');
+                                    block.find('[data-field="web_link"]').attr('name', 'other_gc_data[' + gcName + '][web_link]').val(typed[gcName]?.web_link || '');
+                                    block.find('input[type="hidden"]').val(gcName);
+                                    container.append(block);
                                 });
                             }
                         });

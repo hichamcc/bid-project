@@ -316,9 +316,11 @@ class ProjectController extends Controller
         $daysRequired = $validated['days_required'] ?? null;
         unset($validated['days_required']);
 
-        DB::transaction(function () use ($project, $validated, $daysRequired) {
+        $previousEstimatorId = $project->assigned_to ? (int) $project->assigned_to : null;
+
+        DB::transaction(function () use ($project, $validated, $daysRequired, $previousEstimatorId) {
             $project->update($validated);
-            $this->syncAllocationForProject($project, $daysRequired);
+            $this->syncAllocationForProject($project, $daysRequired, $previousEstimatorId);
         });
 
         return redirect()->route('admin.projects.index')
@@ -424,9 +426,17 @@ class ProjectController extends Controller
      * assigned/unassigned/edited Project, so the estimator's workload page
      * and the auto-distribution load calculation both see manual assignments.
      */
-    private function syncAllocationForProject(Project $project, ?float $daysRequired): void
+    private function syncAllocationForProject(Project $project, ?float $daysRequired, ?int $previousEstimatorId = null): void
     {
-        $estimatorId = $project->assigned_to;
+        // The form sends the id as a string; compare ids as ints.
+        $estimatorId = $project->assigned_to ? (int) $project->assigned_to : null;
+
+        // Distribution jobs have one project per estimator per GC. Saving one of them must
+        // not touch the other estimators or the job's dates/days.
+        if ($project->allocation_id && $this->isSharedAllocation($project)) {
+            $this->syncSharedAllocation($project, $estimatorId, $previousEstimatorId);
+            return;
+        }
 
         // No estimator assigned: drop any existing allocation link.
         if (!$estimatorId) {
@@ -459,7 +469,7 @@ class ProjectController extends Controller
         }
 
         $currentEstimatorId = $allocation->estimators()->value('users.id');
-        if ($currentEstimatorId !== $estimatorId) {
+        if ((int) $currentEstimatorId !== $estimatorId) {
             if ($currentEstimatorId) {
                 $allocation->estimators()->detach($currentEstimatorId);
             }
@@ -472,6 +482,45 @@ class ProjectController extends Controller
             'days_required' => $daysRequired,
             'job_type'      => $this->deriveJobType($project->type),
         ]);
+    }
+
+    /** True when the project's allocation holds other projects too (a Distribution job). */
+    private function isSharedAllocation(Project $project): bool
+    {
+        return Project::where('allocation_id', $project->allocation_id)
+            ->where('id', '!=', $project->id)
+            ->exists();
+    }
+
+    /**
+     * Shared (Distribution) job: only react when this project's estimator changed, and
+     * only for that estimator. The new estimator joins the job as Open (unless already on
+     * it); the previous one leaves the job only once they have no project left in it.
+     */
+    private function syncSharedAllocation(Project $project, ?int $estimatorId, ?int $previousEstimatorId): void
+    {
+        if ($estimatorId === $previousEstimatorId) {
+            return;
+        }
+
+        $allocation = Allocation::find($project->allocation_id);
+        if (!$allocation) {
+            return;
+        }
+
+        if ($estimatorId && !$allocation->estimators()->where('users.id', $estimatorId)->exists()) {
+            $allocation->estimators()->attach($estimatorId, ['status' => 'open']);
+        }
+
+        if ($previousEstimatorId) {
+            $stillHasProjects = Project::where('allocation_id', $allocation->id)
+                ->where('assigned_to', $previousEstimatorId)
+                ->exists();
+
+            if (!$stillHasProjects) {
+                $allocation->estimators()->detach($previousEstimatorId);
+            }
+        }
     }
 
     private function detachProjectAllocation(Project $project): void

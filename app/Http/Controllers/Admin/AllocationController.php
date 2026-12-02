@@ -415,10 +415,12 @@ class AllocationController extends Controller
                         'status'              => $firstProject?->status,
                         'project_information' => $firstProject?->project_information,
                         'web_link'            => $firstProject?->web_link,
+                        'other_gc'            => $firstProject?->other_gc,
                         'due_date'            => $allocation->assigned_date,
                         'type'                => 'MULTIUNIT',
                         'assigned_to'         => $newEstimator->id,
                     ]);
+                    $this->createOtherGcProjects($allocation, $newEstimator->id, $projectName, 'MULTIUNIT');
 
                     $allocation->estimators()->attach($newEstimator->id, ['status' => 'open']);
                     $emailQueue[] = fn() => Mail::to($newEstimator->email)->send(new JobAssignedMail($allocation, $newEstimator));
@@ -522,64 +524,6 @@ class AllocationController extends Controller
                 });
         }
 
-        // Add new other GCs
-        $newOtherGcNames = array_filter($request->input('other_gc_names', []));
-        // All other-GC names (existing + new) — used to identify main projects
-        $allOtherGcNames = array_merge(
-            array_keys($request->input('gc_due_dates', [])),
-            $newOtherGcNames
-        );
-        foreach ($newOtherGcNames as $gcName) {
-            // Skip if this GC already has projects for this allocation
-            if ($allocation->projects->where('gc', $gcName)->isNotEmpty()) {
-                continue;
-            }
-
-            $rawDate = $request->input("other_gc_data.{$gcName}.due_date");
-            $webLink = $request->input("other_gc_data.{$gcName}.web_link") ?: null;
-
-            $gcAssignedDate = null;
-            if ($rawDate) {
-                $gcAssignedDate = Carbon::parse($rawDate)->subDays(2);
-                if ($gcAssignedDate->isSunday()) {
-                    $gcAssignedDate->subDay();
-                }
-            }
-
-            // Create one project per current estimator with status RECEIVED
-            foreach ($allocation->estimators as $estimator) {
-                $mainProject = $allocation->projects->firstWhere('assigned_to', $estimator->id);
-                $projectName = $mainProject ? $mainProject->name : $allocation->job_number;
-
-                Project::create([
-                    'allocation_id' => $allocation->id,
-                    'name'          => $projectName,
-                    'gc'            => $gcName,
-                    'status'        => 'RECEIVED',
-                    'due_date'      => $gcAssignedDate,
-                    'web_link'      => $webLink,
-                    'type'          => $projectType,
-                    'assigned_to'   => $estimator->id,
-                ]);
-            }
-
-            // Update other_gc JSON only on main projects (not other-GC projects)
-            $allocation->projects
-                ->filter(fn($p) => !in_array($p->gc, $allOtherGcNames))
-                ->each(function ($project) use ($gcName, $gcAssignedDate, $webLink) {
-                    $otherGc = $project->other_gc ?? [];
-                    $otherGc[$gcName] = [
-                        'due_date' => $gcAssignedDate?->toDateString(),
-                        'web_link' => $webLink,
-                    ];
-                    $project->other_gc = $otherGc;
-                    $project->save();
-                });
-
-            // Refresh projects so subsequent iterations see the new ones
-            $allocation->load('projects');
-        }
-
         // Notify open estimators if main due date changed
         if ($dueDateChanged) {
             $allocation->load('estimators');
@@ -613,8 +557,6 @@ class AllocationController extends Controller
         foreach ($slots as $originalId => $data) {
             $originalId = (int)$originalId;
             $newId      = !empty($data['new_id']) ? (int)$data['new_id'] : null;
-            $projectId  = !empty($data['project_id']) ? (int)$data['project_id'] : null;
-            $project    = $projectId ? Project::find($projectId) : null;
 
             if ($newId === null) {
                 // Remove
@@ -630,9 +572,10 @@ class AllocationController extends Controller
                 // Swap
                 $allocation->estimators()->detach($originalId);
                 $allocation->estimators()->attach($newId, ['status' => 'open']);
-                if ($project) {
-                    $project->update(['assigned_to' => $newId]);
-                }
+                // Hand over every project of the old estimator (main GC and other GCs)
+                Project::where('allocation_id', $allocation->id)
+                    ->where('assigned_to', $originalId)
+                    ->update(['assigned_to' => $newId]);
                 $oldUser = User::find($originalId);
                 $newUser = User::find($newId);
                 if ($oldUser) {
@@ -677,10 +620,13 @@ class AllocationController extends Controller
                 'gc'                  => $refProject?->gc,
                 'status'              => $refProject?->status,
                 'project_information' => $refProject?->project_information,
+                'web_link'            => $refProject?->web_link,
+                'other_gc'            => $refProject?->other_gc,
                 'due_date'            => $allocation->assigned_date,
                 'type'                => $projectType,
                 'assigned_to'         => $newId,
             ]);
+            $this->createOtherGcProjects($allocation, $newId, $projectName, $projectType);
 
             $allocation->estimators()->attach($newId, ['status' => 'open']);
 
@@ -688,6 +634,71 @@ class AllocationController extends Controller
             if ($newUser) {
                 $emailQueue[] = fn() => Mail::to($newUser->email)->send(new JobAssignedMail($allocation, $newUser));
             }
+        }
+
+        // Add new other GCs — after the estimator changes above, so every estimator
+        // now on the job (including swapped-in and newly added ones) gets them.
+        $allocation->load([
+            'estimators' => fn($q) => $q->orderBy('allocation_user.id', 'asc'),
+            'projects',
+        ]);
+        $newOtherGcNames = array_filter($request->input('other_gc_names', []));
+        // Read by array key, not "other_gc_data.{$gcName}": dot paths break on GC names with dots ("C.T. Wilson", "Co.")
+        $newOtherGcData  = (array) $request->input('other_gc_data', []);
+        // All other-GC names (existing + new) — used to identify main projects
+        $allOtherGcNames = array_merge(
+            array_keys($request->input('gc_due_dates', [])),
+            $newOtherGcNames
+        );
+        foreach ($newOtherGcNames as $gcName) {
+            // Skip if this GC already has projects for this allocation
+            if ($allocation->projects->where('gc', $gcName)->isNotEmpty()) {
+                continue;
+            }
+
+            $rawDate = $newOtherGcData[$gcName]['due_date'] ?? null;
+            $webLink = ($newOtherGcData[$gcName]['web_link'] ?? null) ?: null;
+
+            $gcAssignedDate = null;
+            if ($rawDate) {
+                $gcAssignedDate = Carbon::parse($rawDate)->subDays(2);
+                if ($gcAssignedDate->isSunday()) {
+                    $gcAssignedDate->subDay();
+                }
+            }
+
+            // Create one project per current estimator with status RECEIVED
+            foreach ($allocation->estimators as $estimator) {
+                $mainProject = $allocation->projects->firstWhere('assigned_to', $estimator->id);
+                $projectName = $mainProject ? $mainProject->name : $allocation->job_number;
+
+                Project::create([
+                    'allocation_id' => $allocation->id,
+                    'name'          => $projectName,
+                    'gc'            => $gcName,
+                    'status'        => 'RECEIVED',
+                    'due_date'      => $gcAssignedDate,
+                    'web_link'      => $webLink,
+                    'type'          => $projectType,
+                    'assigned_to'   => $estimator->id,
+                ]);
+            }
+
+            // Update other_gc JSON only on main projects (not other-GC projects)
+            $allocation->projects
+                ->filter(fn($p) => !in_array($p->gc, $allOtherGcNames))
+                ->each(function ($project) use ($gcName, $gcAssignedDate, $webLink) {
+                    $otherGc = $project->other_gc ?? [];
+                    $otherGc[$gcName] = [
+                        'due_date' => $gcAssignedDate?->toDateString(),
+                        'web_link' => $webLink,
+                    ];
+                    $project->other_gc = $otherGc;
+                    $project->save();
+                });
+
+            // Refresh projects so subsequent iterations see the new ones
+            $allocation->load('projects');
         }
 
         // Send emails with rate limiting
@@ -700,6 +711,37 @@ class AllocationController extends Controller
 
         return redirect()->route('admin.allocation.index')
             ->with('success', "Allocation #{$allocation->job_number} updated.");
+    }
+
+    /**
+     * Give an estimator their project for every other GC already on the job (with that
+     * GC's due date and web link), so a newly added estimator gets the same GCs as the rest.
+     * Uses $allocation->projects as loaded; the first project's GC is the primary GC.
+     */
+    private function createOtherGcProjects(Allocation $allocation, int $estimatorId, string $projectName, string $projectType): void
+    {
+        $primaryGc = $allocation->projects->first()?->gc;
+
+        $allocation->projects
+            ->filter(fn($p) => $p->gc && $p->gc !== $primaryGc)
+            ->groupBy('gc')
+            ->each(function ($gcProjects, $gcName) use ($allocation, $estimatorId, $projectName, $projectType) {
+                if ($gcProjects->contains('assigned_to', $estimatorId)) {
+                    return;
+                }
+                $ref = $gcProjects->first();
+
+                Project::create([
+                    'allocation_id' => $allocation->id,
+                    'name'          => $projectName,
+                    'gc'            => $gcName,
+                    'status'        => 'RECEIVED',
+                    'due_date'      => $ref->due_date,
+                    'web_link'      => $ref->web_link,
+                    'type'          => $projectType,
+                    'assigned_to'   => $estimatorId,
+                ]);
+            });
     }
 
     public function monthly(Request $request)
