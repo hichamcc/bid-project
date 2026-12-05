@@ -248,6 +248,7 @@ class AllocationController extends Controller
 
     public function removeGc(Request $request, Allocation $allocation)
     {
+        $reason = $request->validate(['reason' => 'required|string|max:500'])['reason'];
         $gcName = $request->input('gc_name');
         $mainGc = $allocation->projects()->value('gc');
 
@@ -277,8 +278,11 @@ class AllocationController extends Controller
 
         // Tell each estimator who had this GC
         JobCancelledMail::sendAll(
-            $gcProjects->pluck('assignedTo')->filter()->unique('id')
-                ->map(fn($u) => [$u->email, new JobCancelledMail($u->name, $title, [$gcName], JobCancelledMail::SCOPE_GC)])
+            $gcProjects->filter(fn($p) => $p->assignedTo)->unique('assigned_to')
+                ->map(fn($p) => [$p->assignedTo->email, new JobCancelledMail(
+                    $p->assignedTo->name, $title, [$gcName], JobCancelledMail::SCOPE_GC,
+                    $p->due_date?->format('M d, Y'), $reason
+                )])
                 ->all()
         );
 
@@ -293,18 +297,21 @@ class AllocationController extends Controller
         return $allocation->job_number . ($name ? " — {$name}" : '');
     }
 
-    public function destroy(Allocation $allocation)
+    public function destroy(Request $request, Allocation $allocation)
     {
+        $reason = $request->validate(['reason' => 'required|string|max:500'])['reason'];
+
         // Collect who to notify before the projects are gone: every estimator on the job,
         // with the GCs they had on it (sent whether they already submitted or not).
         $allocation->load(['estimators', 'projects']);
         $title    = $this->cancelTitle($allocation);
-        $messages = $allocation->estimators->map(function ($estimator) use ($allocation, $title) {
+        $dueDate  = $allocation->assigned_date?->format('M d, Y');
+        $messages = $allocation->estimators->map(function ($estimator) use ($allocation, $title, $dueDate, $reason) {
             $gcNames = $allocation->projects
                 ->filter(fn($p) => (int) $p->assigned_to === (int) $estimator->id)
                 ->pluck('gc')->filter()->unique()->values()->all();
 
-            return [$estimator->email, new JobCancelledMail($estimator->name, $title, $gcNames)];
+            return [$estimator->email, new JobCancelledMail($estimator->name, $title, $gcNames, JobCancelledMail::SCOPE_JOB, $dueDate, $reason)];
         })->all();
 
         // Delete all linked projects first

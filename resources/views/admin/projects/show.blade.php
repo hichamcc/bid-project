@@ -488,8 +488,9 @@
                     <form method="POST" 
                           action="{{ route('admin.projects.destroy', $project) }}" 
                           class="inline"
-                          onsubmit="return confirm('Are you sure you want to delete this project? This action cannot be undone.')">
+                          onsubmit="const r = prompt('Delete this project? This cannot be undone.\n\nReason (sent to the estimator):'); if (r === null) return false; if (!r.trim()) { alert('Please enter a reason.'); return false; } this.reason.value = r.trim(); return true;">
                         @csrf
+                        <input type="hidden" name="reason">
                         @method('DELETE')
                         <button type="submit" 
                                 class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">

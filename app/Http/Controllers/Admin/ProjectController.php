@@ -328,13 +328,14 @@ class ProjectController extends Controller
             ->with('success', 'Project updated successfully.');
     }
 
-    public function destroy(Project $project)
+    public function destroy(Request $request, Project $project)
     {
         // Only allow admin users to delete projects
         if (auth()->user()->role !== 'admin') {
             abort(403, 'Only administrators can delete projects.');
         }
 
+        $reason       = $request->validate(['reason' => 'required|string|max:500'])['reason'];
         $estimator    = $project->assignedTo;
         $allocationId = $project->allocation_id;
 
@@ -364,7 +365,10 @@ class ProjectController extends Controller
             $scope = $stillOnJob && $project->gc ? JobCancelledMail::SCOPE_GC : JobCancelledMail::SCOPE_PROJECT;
             JobCancelledMail::sendAll([[
                 $estimator->email,
-                new JobCancelledMail($estimator->name, $project->name, array_filter([$project->gc]), $scope),
+                new JobCancelledMail(
+                    $estimator->name, $project->name, array_filter([$project->gc]), $scope,
+                    $project->due_date?->format('M d, Y'), $reason
+                ),
             ]]);
         }
 

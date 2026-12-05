@@ -32,10 +32,13 @@
 
     <div class="body">
         <div class="meta">
-            <p><strong>Hi {{ $estimatorName }},</strong></p>
+            <p>Hi {{ $estimatorName }},</p>
             <p><strong>Job:</strong> {{ $title }}</p>
-            @if($gcNames)
-            <p><strong>{{ count($gcNames) > 1 ? 'GCs' : 'GC' }}:</strong> {{ implode(', ', $gcNames) }}</p>
+            @if($dueDate)
+            <p><strong>Due:</strong> {{ $dueDate }}</p>
+            @endif
+            @if($reason)
+            <p><strong>Reason:</strong> {{ $reason }}</p>
             @endif
         </div>
 

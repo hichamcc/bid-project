@@ -341,18 +341,22 @@
             Removing <strong id="removeGcName"></strong> will permanently delete the following projects:
         </p>
         <div id="removeGcProjectList" style="background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:10px 14px; max-height:200px; overflow-y:auto; margin-bottom:14px;"></div>
-        <p style="font-size:13px; color:#dc2626; font-weight:600; margin:0 0 18px;">This action cannot be undone.</p>
-        <div style="display:flex; justify-content:flex-end; gap:10px;">
-            <button onclick="closeRemoveGcModal()" style="padding:8px 16px; border:1px solid #d1d5db; border-radius:6px; font-size:14px; background:#fff; cursor:pointer;">Cancel</button>
-            <form id="removeGcForm" method="POST" action="{{ route('admin.allocation.remove-gc', $allocation) }}">
-                @csrf
-                @method('DELETE')
-                <input type="hidden" name="gc_name" id="removeGcInput">
+        <p style="font-size:13px; color:#dc2626; font-weight:600; margin:0 0 14px;">This action cannot be undone.</p>
+        <form id="removeGcForm" method="POST" action="{{ route('admin.allocation.remove-gc', $allocation) }}">
+            @csrf
+            @method('DELETE')
+            <input type="hidden" name="gc_name" id="removeGcInput">
+            <label for="removeGcReason" style="display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:4px;">Reason <span style="font-weight:400; color:#6b7280;">(sent to the estimators)</span></label>
+            <textarea id="removeGcReason" name="reason" rows="2" required maxlength="500"
+                      placeholder="e.g. GC cancelled the bid"
+                      style="width:100%; border:1px solid #d1d5db; border-radius:6px; padding:6px 8px; font-size:14px; margin-bottom:16px;"></textarea>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" onclick="closeRemoveGcModal()" style="padding:8px 16px; border:1px solid #d1d5db; border-radius:6px; font-size:14px; background:#fff; cursor:pointer;">Cancel</button>
                 <button type="submit" style="padding:8px 16px; background:#dc2626; color:#fff; border:none; border-radius:6px; font-size:14px; font-weight:600; cursor:pointer;">
                     Yes, Remove GC
                 </button>
-            </form>
-        </div>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -364,7 +368,9 @@ function openRemoveGcModal(gcName, projects) {
     list.innerHTML = projects.length
         ? projects.map((n, i) => `<div style="font-size:13px;color:#991b1b;padding:2px 0;">${i+1}. ${n}</div>`).join('')
         : '<p style="font-size:13px;color:#6b7280;margin:0;">No linked projects.</p>';
+    document.getElementById('removeGcReason').value = '';
     document.getElementById('removeGcModal').style.display = 'block';
+    document.getElementById('removeGcReason').focus();
 }
 function closeRemoveGcModal() {
     document.getElementById('removeGcModal').style.display = 'none';

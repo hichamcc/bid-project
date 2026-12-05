@@ -26,12 +26,16 @@ class JobCancelledMail extends Mailable
     /**
      * @param string   $title   Job number + project name, e.g. "26989 — NCSSM ROYALL RESIDENCE HALL"
      * @param string[] $gcNames GCs the estimator had on it (for SCOPE_GC: the removed GC)
+     * @param string|null $dueDate The estimator's due date, already formatted
+     * @param string|null $reason  Why it was deleted, typed by the admin
      */
     public function __construct(
         public string $estimatorName,
         public string $title,
         public array $gcNames,
         public string $scope = self::SCOPE_JOB,
+        public ?string $dueDate = null,
+        public ?string $reason = null,
     ) {}
 
     public function envelope(): Envelope

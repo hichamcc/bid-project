@@ -528,17 +528,21 @@
         </p>
         <div id="deleteProjectList" style="background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:12px 16px; max-height:240px; overflow-y:auto; margin-bottom:20px;">
         </div>
-        <p style="font-size:13px; color:#dc2626; font-weight:600; margin:0 0 20px;">This action cannot be undone.</p>
-        <div style="display:flex; justify-content:flex-end; gap:12px;">
-            <button onclick="closeDeleteModal()" style="padding:8px 18px; border:1px solid #d1d5db; border-radius:6px; font-size:14px; background:#fff; cursor:pointer;">Cancel</button>
-            <form id="deleteForm" method="POST">
-                @csrf
-                @method('DELETE')
+        <p style="font-size:13px; color:#dc2626; font-weight:600; margin:0 0 16px;">This action cannot be undone.</p>
+        <form id="deleteForm" method="POST">
+            @csrf
+            @method('DELETE')
+            <label for="deleteReason" style="display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:4px;">Reason <span style="font-weight:400; color:#6b7280;">(sent to the estimators)</span></label>
+            <textarea id="deleteReason" name="reason" rows="2" required maxlength="500"
+                      placeholder="e.g. GC cancelled the bid, no longer bidding"
+                      style="width:100%; border:1px solid #d1d5db; border-radius:6px; padding:6px 8px; font-size:14px; margin-bottom:16px;"></textarea>
+            <div style="display:flex; justify-content:flex-end; gap:12px;">
+                <button type="button" onclick="closeDeleteModal()" style="padding:8px 18px; border:1px solid #d1d5db; border-radius:6px; font-size:14px; background:#fff; cursor:pointer;">Cancel</button>
                 <button type="submit" style="padding:8px 18px; background:#dc2626; color:#fff; border:none; border-radius:6px; font-size:14px; font-weight:600; cursor:pointer;">
                     Yes, Delete Everything
                 </button>
-            </form>
-        </div>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -556,7 +560,9 @@ function openDeleteModal(id, jobNumber, projects) {
         ).join('');
     }
 
+    document.getElementById('deleteReason').value = '';
     document.getElementById('deleteModal').style.display = 'block';
+    document.getElementById('deleteReason').focus();
 }
 
 function closeDeleteModal() {
