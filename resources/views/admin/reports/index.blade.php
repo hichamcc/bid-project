@@ -211,6 +211,7 @@
                 </div>
             </div>
 
+            @if(\App\Models\Proposal::FOLLOW_UPS_ENABLED)
             <!-- Follow-up Stats -->
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6">
@@ -254,6 +255,7 @@
                     </div>
                 </div>
             </div>
+            @endif
         </div>
         @endif
 

@@ -84,7 +84,7 @@
                                 <option value="{{ $statusValue }}" {{ old('status', 'open') === $statusValue ? 'selected' : '' }}>{{ $statusLabel }}</option>
                             @endforeach
                         </select>
-                        <p class="mt-1 text-xs text-gray-500">Set to Inactive once the 4th follow-up has been reached with no response.</p>
+                        <p class="mt-1 text-xs text-gray-500">Set to Inactive when there is no response from the GC.</p>
                         @error('status')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
@@ -121,6 +121,8 @@
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
+
+                    @if(\App\Models\Proposal::FOLLOW_UPS_ENABLED)
 
                     <!-- Follow-up Section -->
                     <div class="mb-6 p-6 bg-gray-50 rounded-lg">
@@ -310,6 +312,9 @@
                             </div>
                         </div>
                     </div>
+
+                    @endif
+
 
                     <!-- Price Fields -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">

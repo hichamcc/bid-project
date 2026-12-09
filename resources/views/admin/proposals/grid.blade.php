@@ -164,7 +164,10 @@
         const STATUS_CLASSES = { open: 'pg-blue', closed: 'pg-gray', inactive: 'pg-red', on_hold: 'pg-yellow' };
         const RESULT_LABELS = { win: 'Win', loss: 'Loss', pending: 'Pending' };
         const RESULT_CLASSES = { win: 'pg-green', loss: 'pg-red', pending: 'pg-yellow' };
-        const FOLLOW_UPS = [['first', 'Follow-Up 1'], ['second', 'Follow-Up 2'], ['third', 'Follow-Up 3'], ['fourth', 'Follow-Up 4']];
+        // Empty while follow-ups are switched off (see Proposal::FOLLOW_UPS_ENABLED)
+        const FOLLOW_UPS = @js(\App\Models\Proposal::FOLLOW_UPS_ENABLED)
+            ? [['first', 'Follow-Up 1'], ['second', 'Follow-Up 2'], ['third', 'Follow-Up 3'], ['fourth', 'Follow-Up 4']]
+            : [];
         const DATA_URL = '{{ route('admin.proposals.grid.data') }}';
         const STATE_KEY = 'proposalGrid.state.v1';
         const BLANK = '(Blank)';

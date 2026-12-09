@@ -12,6 +12,14 @@ class Proposal extends Model
 {
     use HasFactory;
 
+    /**
+     * Follow-ups (dates, responses, email attachments) are no longer used — management
+     * decision, Dec 2026. Their fields are hidden from the list, grid, forms, details page
+     * and reports; existing data is kept (the GC page Emails tab still shows old emails).
+     * Set to true to show them again.
+     */
+    public const FOLLOW_UPS_ENABLED = false;
+
     public const STATUSES = [
         'open'     => 'Open',
         'closed'   => 'Closed',

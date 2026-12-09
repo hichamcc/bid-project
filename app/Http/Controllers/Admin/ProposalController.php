@@ -67,16 +67,6 @@ class ProposalController extends Controller
             });
         }
 
-        foreach (['first', 'second', 'third', 'fourth'] as $nth) {
-            $value = $request->input("{$nth}_follow_up");
-            if ($value === 'none') {
-                $query->whereNull("proposals.{$nth}_follow_up_date");
-            } elseif (in_array($value, ['yes', 'no'], true)) {
-                $query->whereNotNull("proposals.{$nth}_follow_up_date")
-                      ->where("proposals.{$nth}_follow_up_respond", $value);
-            }
-        }
-
         if ($request->filled('notes')) {
             $query->whereHas('notes', function($q) use ($request) {
                 $q->where('body', 'like', '%' . $request->notes . '%');

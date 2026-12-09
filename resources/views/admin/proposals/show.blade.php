@@ -223,6 +223,8 @@
             </div>
         </div>
 
+        @if(\App\Models\Proposal::FOLLOW_UPS_ENABLED)
+
         <!-- Follow-up Information -->
         <div class="mt-6 bg-white overflow-hidden shadow-sm sm:rounded-lg">
             <div class="p-6">
@@ -391,6 +393,9 @@
                 </div>
             </div>
         </div>
+
+        @endif
+
 
         <!-- Notes -->
         <div id="notes" class="mt-6 bg-white overflow-hidden shadow-sm sm:rounded-lg">

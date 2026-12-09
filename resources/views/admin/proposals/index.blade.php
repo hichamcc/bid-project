@@ -34,9 +34,11 @@
 
         @php
             $filterParams = ['search', 'job_type', 'submission_date', 'status', 'project', 'gc', 'other_gc',
-                             'first_follow_up', 'second_follow_up', 'third_follow_up', 'fourth_follow_up',
                              'result_gc', 'result_art', 'notes', 'responded'];
-            $followUps = ['first' => 'Follow-Up 1', 'second' => 'Follow-Up 2', 'third' => 'Follow-Up 3', 'fourth' => 'Follow-Up 4'];
+            // Empty while follow-ups are switched off (see Proposal::FOLLOW_UPS_ENABLED)
+            $followUps = \App\Models\Proposal::FOLLOW_UPS_ENABLED
+                ? ['first' => 'Follow-Up 1', 'second' => 'Follow-Up 2', 'third' => 'Follow-Up 3', 'fourth' => 'Follow-Up 4']
+                : [];
         @endphp
 
         {{-- Spreadsheet-style table: one line per proposal, a filter under each column header.
