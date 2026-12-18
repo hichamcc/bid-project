@@ -11,5 +11,5 @@
         <span class="text-xs text-gray-400">+{{ $proposal->notes_count - 1 }} more</span>
     @endif
 @else
-    <span class="text-xs text-blue-600">+ Add note</span>
+    <span class="text-xs text-blue-600">+ Add</span>
 @endif

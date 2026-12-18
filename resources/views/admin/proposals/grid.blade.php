@@ -324,13 +324,13 @@
                 cellRenderer: (p) => '<span class="pg-chip pg-pill ' + (RESULT_CLASSES[p.data[field]] || 'pg-yellow') + '">' + esc(p.value) + '</span>',
             })),
             Object.assign({
-                colId: 'notes', headerName: 'Notes', width: 280,
+                colId: 'notes', headerName: 'Proposal', width: 280,
                 valueGetter: (p) => p.data.latest_note ? p.data.latest_note.body : '',
                 filterValueGetter: (p) => p.data.latest_note ? p.data.latest_note.author + ' ' + p.data.latest_note.body : '',
                 tooltipValueGetter: (p) => p.data.latest_note ? p.data.latest_note.body : null,
                 cellRenderer: (p) => {
                     const n = p.data.latest_note;
-                    if (!n) return '<span style="color:#2563eb;cursor:pointer">+ Add note</span>';
+                    if (!n) return '<span style="color:#2563eb;cursor:pointer">+ Add</span>';
                     return '<span style="cursor:pointer"><span class="pg-muted">' + esc(n.author) + ', ' + esc(n.at) + ':</span> ' + esc(n.body) +
                         (p.data.notes_count > 1 ? ' <span class="pg-muted">+' + (p.data.notes_count - 1) + ' more</span>' : '') + '</span>';
                 },

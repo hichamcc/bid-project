@@ -232,7 +232,7 @@
                             @endforeach
                             <th class="px-3 py-3">@include('admin.proposals.partials.sort-header', ['field' => 'result_gc', 'label' => 'GC Result'])</th>
                             <th class="px-3 py-3">@include('admin.proposals.partials.sort-header', ['field' => 'result_art', 'label' => 'ART Result'])</th>
-                            <th class="px-3 py-3">Notes</th>
+                            <th class="px-3 py-3">Proposal</th>
                             <th class="col-actions px-3 py-3 text-right">Actions</th>
                         </tr>
                         {{-- Column filters: nothing applies until "Filter" is clicked (or Enter in a text filter). --}}

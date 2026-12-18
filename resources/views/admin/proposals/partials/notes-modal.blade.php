@@ -4,7 +4,7 @@
     <div class="absolute inset-0 bg-black opacity-50" style="pointer-events: none;"></div>
     <div class="relative bg-white rounded-lg shadow-xl mx-auto mt-24 w-full max-w-lg">
         <div class="flex items-center justify-between px-5 py-3 border-b border-gray-200">
-            <h3 class="text-base font-semibold text-gray-900 truncate">Notes — <span id="pnNotesTitle"></span></h3>
+            <h3 class="text-base font-semibold text-gray-900 truncate">Proposal — <span id="pnNotesTitle"></span></h3>
             <button type="button" onclick="pnNotes.close()" class="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
         </div>
         <div id="pnNotesBody" class="p-5"></div>

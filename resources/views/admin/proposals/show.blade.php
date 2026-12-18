@@ -400,7 +400,7 @@
         <!-- Notes -->
         <div id="notes" class="mt-6 bg-white overflow-hidden shadow-sm sm:rounded-lg">
             <div class="p-6">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4">Notes</h3>
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">Proposal</h3>
 
                 <div class="space-y-3 mb-4">
                     @forelse($proposal->notes as $note)
