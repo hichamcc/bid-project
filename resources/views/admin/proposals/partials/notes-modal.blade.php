@@ -16,18 +16,23 @@
     window.pnNotes = {
         modal() { return document.getElementById('pnNotesModal'); },
         body() { return document.getElementById('pnNotesBody'); },
+        // payload is a FormData (text + files) or null.
         async request(url, method, payload) {
             const res = await fetch(url, {
                 method,
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
                     'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                    'Content-Type': 'application/json',
                     'Accept': 'text/html',
                 },
-                body: payload ? JSON.stringify(payload) : null,
+                body: payload,
             });
-            if (!res.ok) throw new Error('bad status ' + res.status);
+            if (!res.ok) {
+                const err = new Error('bad status ' + res.status);
+                if (res.status === 422) err.userMessage = (await res.json().catch(() => ({}))).message;
+                if (res.status === 413) err.userMessage = 'The files are too large to upload.';
+                throw err;
+            }
             this.body().innerHTML = await res.text();
             this.syncCell();
             const widget = this.body().querySelector('.pn-notes');
@@ -51,16 +56,28 @@
                 const ta = this.body().querySelector('[data-note-new]');
                 if (ta) ta.focus();
             } catch (e) {
-                this.body().innerHTML = '<p class="text-sm text-red-600">Could not load notes.</p>';
+                this.body().innerHTML = '<p class="text-sm text-red-600">Could not load.</p>';
             }
         },
         close() { this.modal().classList.add('hidden'); },
         async add(el) {
             const widget = el.closest('.pn-notes');
             const body = (widget.querySelector('[data-note-new]').value || '').trim();
-            if (!body) return;
-            try { await this.request(widget.dataset.storeUrl, 'POST', { body }); }
-            catch (e) { alert('Could not save. Please try again.'); }
+            const files = widget.querySelector('[data-note-files]').files;
+            if (!body && !files.length) return;
+
+            const data = new FormData();
+            data.append('body', body);
+            for (const f of files) data.append('files[]', f);
+
+            el.disabled = true;
+            el.textContent = files.length ? 'Uploading...' : 'Adding...';
+            try { await this.request(widget.dataset.storeUrl, 'POST', data); }
+            catch (e) {
+                alert(e.userMessage || 'Could not save. Please try again.');
+                el.disabled = false;
+                el.textContent = 'Add';
+            }
         },
         async destroy(el, id) {
             if (!confirm('Delete this entry?')) return;

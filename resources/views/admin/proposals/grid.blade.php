@@ -330,9 +330,15 @@
                 tooltipValueGetter: (p) => p.data.latest_note ? p.data.latest_note.body : null,
                 cellRenderer: (p) => {
                     const n = p.data.latest_note;
-                    if (!n) return '<span style="color:#2563eb;cursor:pointer">+ Add</span>';
-                    return '<span style="cursor:pointer"><span class="pg-muted">' + esc(n.author) + ', ' + esc(n.at) + ':</span> ' + esc(n.body) +
-                        (p.data.notes_count > 1 ? ' <span class="pg-muted">+' + (p.data.notes_count - 1) + ' more</span>' : '') + '</span>';
+                    const add = '<span style="color:#2563eb;flex:none">+ Add</span>';
+                    if (!n) return '<span style="cursor:pointer">' + add + '</span>';
+                    // Latest entry truncates; "+ Add" stays visible on the right.
+                    return '<span style="cursor:pointer;display:flex;gap:6px">' +
+                        '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
+                        '<span class="pg-muted">' + esc(n.author) + ', ' + esc(n.at) + ':</span> ' + esc(n.body) + '</span>' +
+                        (n.files ? '<span class="pg-muted" style="flex:none">📎' + n.files + '</span>' : '') +
+                        (p.data.notes_count > 1 ? '<span class="pg-muted" style="flex:none">+' + (p.data.notes_count - 1) + ' more</span>' : '') +
+                        add + '</span>';
                 },
                 onCellClicked: (p) => pnNotes.open(p.data.id, p.data.project_name || ''),
             }, textFilter),

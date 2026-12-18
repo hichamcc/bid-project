@@ -23,7 +23,10 @@
                                     onclick="pnNotes.destroy(this, {{ $note->id }})">Delete</button>
                         @endif
                     </div>
-                    <p class="text-sm text-gray-700 whitespace-pre-line">{{ $note->body }}</p>
+                    @if($note->body)
+                        <p class="text-sm text-gray-700 whitespace-pre-line">{{ $note->body }}</p>
+                    @endif
+                    @include('admin.proposals.partials.note-files', ['note' => $note])
                 </div>
             @endforeach
         </div>
@@ -34,7 +37,11 @@
     <div class="mt-3">
         <textarea rows="3" placeholder="Add proposal details..." data-note-new
                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-        <div class="mt-2 flex justify-end">
+        <div class="mt-2 flex items-center justify-between gap-3">
+            <input type="file" multiple data-note-files
+                   accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.eml,.msg"
+                   class="min-w-0 text-xs text-gray-600 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
+
             <button type="button" onclick="pnNotes.add(this)"
                     class="px-4 py-1.5 text-sm font-medium rounded-md bg-blue-600 hover:bg-blue-700 text-white">
                 Add

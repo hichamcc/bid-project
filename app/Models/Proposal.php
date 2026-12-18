@@ -65,6 +65,11 @@ class Proposal extends Model
 
     protected static function booted()
     {
+        // The DB cascade removes the entries but not their stored files.
+        static::deleting(function (Proposal $proposal) {
+            $proposal->notes()->with('files')->get()->each->delete();
+        });
+
         // Read the uploaded follow-up emails into gc_emails (GC page > Emails tab).
         // A failure here must never block saving the proposal.
         static::saved(function (Proposal $proposal) {

@@ -17,7 +17,7 @@ class ProposalController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Proposal::with(['project.assignedTo', 'latestNote.user']);
+        $query = Proposal::with(['project.assignedTo', 'latestNote.user', 'latestNote.files']);
 
         // Search functionality
         if ($request->filled('search')) {
@@ -274,7 +274,7 @@ class ProposalController extends Controller
      */
     public function show(Proposal $proposal)
     {
-        $proposal->load(['project', 'notes.user']);
+        $proposal->load(['project', 'notes.user', 'notes.files']);
         return view('admin.proposals.show', compact('proposal'));
     }
 
@@ -444,7 +444,7 @@ class ProposalController extends Controller
      */
     public function gridData(Request $request)
     {
-        $query = Proposal::with(['project', 'latestNote.user'])->withCount('notes')->latest();
+        $query = Proposal::with(['project', 'latestNote.user', 'latestNote.files'])->withCount('notes')->latest();
 
         if ($request->filled('ids')) {
             $query->whereIn('id', (array) $request->input('ids'));
@@ -486,7 +486,8 @@ class ProposalController extends Controller
             'latest_note'     => $proposal->latestNote ? [
                 'author' => $proposal->latestNote->user?->name ?? 'Deleted user',
                 'at'     => $proposal->latestNote->created_at->format('M d g:i A'),
-                'body'   => $proposal->latestNote->body,
+                'body'   => $proposal->latestNote->summary(),
+                'files'  => $proposal->latestNote->files->count(),
             ] : null,
             'notes_count'     => $proposal->notes_count,
             'urls'            => [
