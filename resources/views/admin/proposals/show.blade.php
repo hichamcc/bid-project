@@ -413,7 +413,7 @@
                                 @if($note->editableBy(auth()->user()))
                                     <form method="POST"
                                           action="{{ route('admin.proposals.notes.destroy', [$proposal, $note]) }}"
-                                          onsubmit="return confirm('Delete this note?')">
+                                          onsubmit="return confirm('Delete this entry?')">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="text-xs text-red-600 hover:text-red-800">Delete</button>
@@ -423,7 +423,7 @@
                             <p class="mt-1 text-sm text-gray-900 whitespace-pre-line">{{ $note->body }}</p>
                         </div>
                     @empty
-                        <p class="text-sm text-gray-400">No notes yet.</p>
+                        <p class="text-sm text-gray-400">No proposals yet.</p>
                     @endforelse
                 </div>
 
@@ -432,14 +432,14 @@
                     <textarea name="body"
                               rows="3"
                               required
-                              placeholder="Add a note..."
+                              placeholder="Add proposal details..."
                               class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('body') border-red-500 @enderror">{{ old('body') }}</textarea>
                     @error('body')
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
                     <div class="mt-2 flex justify-end">
                         <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
-                            Add Note
+                            Add
                         </button>
                     </div>
                 </form>

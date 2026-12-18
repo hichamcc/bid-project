@@ -31,7 +31,7 @@ class ProposalNoteController extends Controller
             'body'    => $validated['body'],
         ]);
 
-        return $this->notesResponse($request, $proposal, 'Note added.');
+        return $this->notesResponse($request, $proposal, 'Added.');
     }
 
     public function destroy(Request $request, Proposal $proposal, ProposalNote $note)
@@ -46,7 +46,7 @@ class ProposalNoteController extends Controller
 
         $note->delete();
 
-        return $this->notesResponse($request, $proposal, 'Note deleted.');
+        return $this->notesResponse($request, $proposal, 'Deleted.');
     }
 
     private function notesResponse(Request $request, Proposal $proposal, string $message)

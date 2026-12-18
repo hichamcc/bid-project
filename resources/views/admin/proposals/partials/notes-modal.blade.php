@@ -60,13 +60,13 @@
             const body = (widget.querySelector('[data-note-new]').value || '').trim();
             if (!body) return;
             try { await this.request(widget.dataset.storeUrl, 'POST', { body }); }
-            catch (e) { alert('Could not save the note. Please try again.'); }
+            catch (e) { alert('Could not save. Please try again.'); }
         },
         async destroy(el, id) {
-            if (!confirm('Delete this note?')) return;
+            if (!confirm('Delete this entry?')) return;
             const widget = el.closest('.pn-notes');
             try { await this.request(widget.dataset.baseUrl + '/' + id, 'DELETE', null); }
-            catch (e) { alert('Could not delete the note. Please try again.'); }
+            catch (e) { alert('Could not delete. Please try again.'); }
         },
     };
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pnNotes.close(); });

@@ -28,16 +28,16 @@
             @endforeach
         </div>
     @else
-        <p class="text-sm text-gray-400">No notes yet.</p>
+        <p class="text-sm text-gray-400">No proposals yet.</p>
     @endif
 
     <div class="mt-3">
-        <textarea rows="3" placeholder="Add a note..." data-note-new
+        <textarea rows="3" placeholder="Add proposal details..." data-note-new
                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         <div class="mt-2 flex justify-end">
             <button type="button" onclick="pnNotes.add(this)"
                     class="px-4 py-1.5 text-sm font-medium rounded-md bg-blue-600 hover:bg-blue-700 text-white">
-                Add Note
+                Add
             </button>
         </div>
     </div>
