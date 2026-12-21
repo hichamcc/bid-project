@@ -35,9 +35,7 @@
     @endif
 
     <div class="mt-3">
-        <textarea rows="3" placeholder="Add proposal details..." data-note-new
-                  class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-        <div class="mt-2 flex items-center justify-between gap-3">
+        <div class="flex items-center justify-between gap-3">
             <input type="file" multiple data-note-files
                    accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.eml,.msg"
                    class="min-w-0 text-xs text-gray-600 file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-xs file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">

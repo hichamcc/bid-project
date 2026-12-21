@@ -433,17 +433,13 @@
                 <form method="POST" action="{{ route('admin.proposals.notes.store', $proposal) }}" enctype="multipart/form-data"
                       onsubmit="const b = this.querySelector('[type=submit]'); b.disabled = true; b.textContent = 'Saving...';">
                     @csrf
-                    <textarea name="body"
-                              rows="3"
-                              placeholder="Add proposal details..."
-                              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('body') border-red-500 @enderror">{{ old('body') }}</textarea>
-                    @foreach(['body', 'files', 'files.*'] as $field)
+                    @foreach(['files', 'files.*'] as $field)
                         @error($field)
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     @endforeach
                     <div class="mt-2 flex items-center justify-between gap-3">
-                        <input type="file" name="files[]" multiple
+                        <input type="file" name="files[]" multiple required
                                accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.eml,.msg"
                                class="min-w-0 text-sm text-gray-600 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
                         <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">

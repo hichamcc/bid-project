@@ -53,8 +53,6 @@
             this.modal().classList.remove('hidden');
             try {
                 await this.request('{{ url('admin/proposals') }}/' + proposalId + '/notes', 'GET', null);
-                const ta = this.body().querySelector('[data-note-new]');
-                if (ta) ta.focus();
             } catch (e) {
                 this.body().innerHTML = '<p class="text-sm text-red-600">Could not load.</p>';
             }
@@ -62,16 +60,14 @@
         close() { this.modal().classList.add('hidden'); },
         async add(el) {
             const widget = el.closest('.pn-notes');
-            const body = (widget.querySelector('[data-note-new]').value || '').trim();
             const files = widget.querySelector('[data-note-files]').files;
-            if (!body && !files.length) return;
+            if (!files.length) { alert('Choose a file to attach.'); return; }
 
             const data = new FormData();
-            data.append('body', body);
             for (const f of files) data.append('files[]', f);
 
             el.disabled = true;
-            el.textContent = files.length ? 'Uploading...' : 'Adding...';
+            el.textContent = 'Uploading...';
             try { await this.request(widget.dataset.storeUrl, 'POST', data); }
             catch (e) {
                 alert(e.userMessage || 'Could not save. Please try again.');

@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * Append-only proposal entries (text and/or files); each records its author and timestamp.
+ * Append-only proposal entries (attached files); each records its author and timestamp.
+ * Older entries may also have text, which is still shown.
  * AJAX requests (the popup on the list) get the re-rendered thread back;
  * normal form posts (the show page) redirect back.
  */
@@ -27,11 +28,10 @@ class ProposalNoteController extends Controller
     public function store(Request $request, Proposal $proposal)
     {
         $validator = Validator::make($request->all(), [
-            'body'    => 'nullable|string|max:5000|required_without:files',
-            'files'   => 'nullable|array|max:10',
+            'files'   => 'required|array|max:10',
             'files.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,eml,msg|max:20480',
         ], [
-            'body.required_without' => 'Add some text or attach a file.',
+            'files.required'        => 'Choose a file to attach.',
             'files.*.mimes'         => 'Files must be PDF, Word, Excel, images or emails (.eml/.msg).',
             'files.*.max'           => 'Each file must be 20 MB or smaller.',
             'files.*.uploaded'      => 'A file failed to upload (it may be too large).',
@@ -50,7 +50,6 @@ class ProposalNoteController extends Controller
             DB::transaction(function () use ($request, $proposal, &$stored) {
                 $note = $proposal->notes()->create([
                     'user_id' => Auth::id(),
-                    'body'    => trim((string) $request->input('body')) ?: null,
                 ]);
 
                 foreach ((array) $request->file('files', []) as $file) {
