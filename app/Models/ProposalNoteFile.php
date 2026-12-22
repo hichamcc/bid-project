@@ -14,6 +14,28 @@ class ProposalNoteFile extends Model
 {
     public const DISK = 'local';
 
+    /**
+     * Upload rules for a files[] input (the "+ Add" popup and the create form).
+     */
+    public static function rules(string $field, bool $required): array
+    {
+        return [
+            $field        => ($required ? 'required' : 'nullable') . '|array|max:10',
+            "{$field}.*"  => 'file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,eml,msg|max:20480',
+        ];
+    }
+
+    public static function messages(string $field): array
+    {
+        return [
+            "{$field}.required"   => 'Choose a file to attach.',
+            "{$field}.max"        => 'Attach up to 10 files at a time.',
+            "{$field}.*.mimes"    => 'Files must be PDF, Word, Excel, images or emails (.eml/.msg).',
+            "{$field}.*.max"      => 'Each file must be 20 MB or smaller.',
+            "{$field}.*.uploaded" => 'A file failed to upload (it may be too large).',
+        ];
+    }
+
     protected $fillable = [
         'proposal_note_id',
         'path',

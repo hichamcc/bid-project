@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ProposalNote extends Model
 {
@@ -20,6 +23,37 @@ class ProposalNote extends Model
         static::deleting(function (ProposalNote $note) {
             $note->files->each->delete();
         });
+    }
+
+    /**
+     * Add an entry holding the uploaded files. If anything fails, the entry is
+     * rolled back and the files already written to disk are removed.
+     *
+     * @param  UploadedFile[]  $files
+     */
+    public static function createWithFiles(Proposal $proposal, ?int $userId, array $files): self
+    {
+        $stored = [];
+        try {
+            return DB::transaction(function () use ($proposal, $userId, $files, &$stored) {
+                $note = $proposal->notes()->create(['user_id' => $userId]);
+
+                foreach ($files as $file) {
+                    $path = $file->store("proposal-files/{$proposal->id}", ProposalNoteFile::DISK);
+                    $stored[] = $path;
+                    $note->files()->create([
+                        'path' => $path,
+                        'name' => $file->getClientOriginalName(),
+                        'size' => $file->getSize(),
+                    ]);
+                }
+
+                return $note;
+            });
+        } catch (\Throwable $e) {
+            Storage::disk(ProposalNoteFile::DISK)->delete($stored);
+            throw $e;
+        }
     }
 
     public function files(): HasMany

@@ -8,7 +8,6 @@ use App\Models\ProposalNote;
 use App\Models\ProposalNoteFile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
@@ -27,15 +26,11 @@ class ProposalNoteController extends Controller
 
     public function store(Request $request, Proposal $proposal)
     {
-        $validator = Validator::make($request->all(), [
-            'files'   => 'required|array|max:10',
-            'files.*' => 'file|mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg,eml,msg|max:20480',
-        ], [
-            'files.required'        => 'Choose a file to attach.',
-            'files.*.mimes'         => 'Files must be PDF, Word, Excel, images or emails (.eml/.msg).',
-            'files.*.max'           => 'Each file must be 20 MB or smaller.',
-            'files.*.uploaded'      => 'A file failed to upload (it may be too large).',
-        ]);
+        $validator = Validator::make(
+            $request->all(),
+            ProposalNoteFile::rules('files', true),
+            ProposalNoteFile::messages('files'),
+        );
 
         if ($validator->fails()) {
             // The popup shows this message in an alert.
@@ -45,27 +40,7 @@ class ProposalNoteController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
-        $stored = [];
-        try {
-            DB::transaction(function () use ($request, $proposal, &$stored) {
-                $note = $proposal->notes()->create([
-                    'user_id' => Auth::id(),
-                ]);
-
-                foreach ((array) $request->file('files', []) as $file) {
-                    $path = $file->store("proposal-files/{$proposal->id}", ProposalNoteFile::DISK);
-                    $stored[] = $path;
-                    $note->files()->create([
-                        'path' => $path,
-                        'name' => $file->getClientOriginalName(),
-                        'size' => $file->getSize(),
-                    ]);
-                }
-            });
-        } catch (\Throwable $e) {
-            Storage::disk(ProposalNoteFile::DISK)->delete($stored);
-            throw $e;
-        }
+        ProposalNote::createWithFiles($proposal, Auth::id(), (array) $request->file('files', []));
 
         return $this->notesResponse($request, $proposal, 'Added.');
     }

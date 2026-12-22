@@ -5,9 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\GcEmail;
 use App\Models\Proposal;
+use App\Models\ProposalNote;
+use App\Models\ProposalNoteFile;
 use App\Models\Project;
 use App\Services\EmailFileParser;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ProposalController extends Controller
@@ -237,7 +241,8 @@ class ProposalController extends Controller
             'result_gc' => 'nullable|in:pending,win,loss',
             'result_art' => 'nullable|in:pending,win,loss',
             'gc_price' => 'nullable|numeric|min:0',
-        ]);
+        ] + ProposalNoteFile::rules('proposal_files', false), ProposalNoteFile::messages('proposal_files'));
+        unset($validated['proposal_files']);
 
         // Check if project already has a proposal
         if (Proposal::where('project_id', $validated['project_id'])->exists()) {
@@ -263,7 +268,14 @@ class ProposalController extends Controller
             }
         }
 
-        Proposal::create($validated);
+        // Files picked on the create form become the first entry in the Proposal column.
+        $files = (array) $request->file('proposal_files', []);
+        DB::transaction(function () use ($validated, $files) {
+            $proposal = Proposal::create($validated);
+            if ($files) {
+                ProposalNote::createWithFiles($proposal, Auth::id(), $files);
+            }
+        });
 
         return $this->redirectToList($request)
             ->with('success', 'Proposal created successfully.');
