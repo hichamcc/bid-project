@@ -23,7 +23,7 @@ class SendWorkloadReport extends Command
             default    => throw new \InvalidArgumentException("Period must be 'monthly' or 'biweekly'"),
         };
 
-        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])
+        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->active()
             ->orderBy('name')
             ->get();
 
@@ -48,7 +48,7 @@ class SendWorkloadReport extends Command
             ];
         });
 
-        $admins = User::where('role', 'admin')->get();
+        $admins = User::where('role', 'admin')->active()->get();
 
         foreach ($admins as $index => $admin) {
             if ($index > 0) {

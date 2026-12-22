@@ -11,7 +11,7 @@ class EstimatorOffDayController extends Controller
 {
     public function index(Request $request)
     {
-        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->orderBy('name')->get();
+        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->active()->orderBy('name')->get();
 
         $query = EstimatorOffDay::with('estimator')->orderBy('start_date', 'desc');
 

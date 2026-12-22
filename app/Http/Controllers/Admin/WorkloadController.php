@@ -20,7 +20,7 @@ class WorkloadController extends Controller
         $excludedStatuses = $request->get('excluded_statuses', []);
 
         // Get all estimators
-        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])
+        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->active()
             ->orderBy('name')
             ->get();
 

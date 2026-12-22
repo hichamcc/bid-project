@@ -296,7 +296,7 @@ class ScopeReviewController extends Controller
     {
         $this->authorizeAdmin();
 
-        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->orderBy('name')->get();
+        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->active()->orderBy('name')->get();
 
         // Modal (AJAX) request wants just the form body.
         if ($this->wantsPartial($request)) {
@@ -323,7 +323,7 @@ class ScopeReviewController extends Controller
         ];
 
         if ($this->wantsPartial($request)) {
-            $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->orderBy('name')->get();
+            $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->active()->orderBy('name')->get();
 
             return $this->handleModalSubmit($request, $rules, 'scope-review.partials.create-form',
                 compact('estimators'),
@@ -348,7 +348,7 @@ class ScopeReviewController extends Controller
         $user = Auth::user();
         $this->authorizeView($scopeReview, $user);
 
-        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->orderBy('name')->get();
+        $estimators = User::estimatorOptions([$scopeReview->assigned_estimator_id]);
 
         if ($this->wantsPartial($request)) {
             return view('scope-review.partials.edit-form', compact('scopeReview', 'estimators'));
@@ -368,7 +368,7 @@ class ScopeReviewController extends Controller
             try {
                 $this->performUpdate($request, $scopeReview, $user);
             } catch (\Illuminate\Validation\ValidationException $e) {
-                $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->orderBy('name')->get();
+                $estimators = User::estimatorOptions([$scopeReview->assigned_estimator_id]);
                 $errors = new \Illuminate\Support\ViewErrorBag();
                 $errors->put('default', $e->validator->errors());
 

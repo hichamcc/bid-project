@@ -128,7 +128,7 @@ class ProjectController extends Controller
     {
         $statuses = Status::active()->ordered()->get();
         $types = Type::active()->ordered()->get();
-        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->orderBy('name')->get();
+        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->active()->orderBy('name')->get();
         $gcs = Gc::active()->ordered()->get();
         return view('admin.projects.create', compact('statuses', 'types', 'estimators', 'gcs'));
     }
@@ -225,7 +225,7 @@ class ProjectController extends Controller
     {
         $statuses = Status::active()->ordered()->get();
         $types = Type::active()->ordered()->get();
-        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->orderBy('name')->get();
+        $estimators = User::estimatorOptions([$project->assigned_to]);
         $gcs = Gc::active()->ordered()->get();
         return view('admin.projects.edit', compact('project', 'statuses', 'types', 'estimators', 'gcs'));
     }

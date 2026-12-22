@@ -7,7 +7,14 @@
         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6">
             <div class="p-6 bg-white border-b border-gray-200">
                 <div class="flex justify-between items-center">
-                    <h2 class="text-2xl font-semibold text-gray-900">User Details</h2>
+                    <h2 class="text-2xl font-semibold text-gray-900">
+                        User Details
+                        @unless($user->is_active)
+                            <span class="ml-2 align-middle px-2 py-0.5 text-xs font-semibold rounded-full bg-gray-200 text-gray-700">
+                                Deactivated{{ $user->deactivated_at ? ' ' . $user->deactivated_at->format('M d, Y') : '' }}
+                            </span>
+                        @endunless
+                    </h2>
                     <div class="flex space-x-2">
                         <a href="{{ route('admin.users.edit', $user) }}" 
                            class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
@@ -21,6 +28,8 @@
                 </div>
             </div>
         </div>
+
+        @include('admin.users.partials.flash')
 
         <!-- User Information -->
         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
@@ -197,17 +206,7 @@
                     </a>
                     
                     @if(!($user->isAdmin() && App\Models\User::where('role', 'admin')->count() <= 1))
-                        <form method="POST" 
-                              action="{{ route('admin.users.destroy', $user) }}" 
-                              class="inline"
-                              onsubmit="return confirm('Are you sure you want to delete this user? This action cannot be undone.')">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" 
-                                    class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded">
-                                Delete User
-                            </button>
-                        </form>
+                        @include('admin.users.partials.status-actions', ['user' => $user, 'buttons' => true])
                     @else
                         <span class="text-gray-500 text-sm">Cannot delete the last admin user</span>
                     @endif

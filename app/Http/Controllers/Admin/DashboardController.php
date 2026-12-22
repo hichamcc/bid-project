@@ -78,7 +78,7 @@ class DashboardController extends Controller
 
         // User Statistics
         $totalUsers = User::count();
-        $activeEstimators = User::whereIn('role', ['estimator', 'head_estimator'])
+        $activeEstimators = User::whereIn('role', ['estimator', 'head_estimator'])->active()
                                ->count();
         $adminUsers = User::where('role', 'admin')->count();
 
@@ -122,7 +122,7 @@ class DashboardController extends Controller
         }
 
         // Workload by Estimator
-        $workloadByEstimator = User::whereIn('role', ['estimator', 'head_estimator'])
+        $workloadByEstimator = User::whereIn('role', ['estimator', 'head_estimator'])->active()
                                   ->withCount(['assignedProjects' => function($query) {
                                       $query->whereNotIn('status', ['completed', 'cancelled']);
                                   }])

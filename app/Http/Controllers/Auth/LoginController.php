@@ -38,6 +38,14 @@ class LoginController extends Controller
 
         RateLimiter::clear($this->throttleKey($request));
 
+        if (Auth::user()->is_active === false) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'This account has been deactivated. Please contact an administrator.',
+            ]);
+        }
+
         $request->session()->regenerate();
 
         if (auth()->user()->isAdmin() || auth()->user()->isHeadEstimator() || auth()->user()->isBidCoordinator()) {

@@ -110,10 +110,10 @@ class AllocationController extends Controller
 
         // Determine eligible estimators and how many to assign
         if ($validated['job_type'] === 'MU') {
-            $eligible    = User::whereIn('role', ['estimator', 'head_estimator'])->where('MU', 'yes')->get();
+            $eligible    = User::whereIn('role', ['estimator', 'head_estimator'])->active()->where('MU', 'yes')->get();
             $assignCount = 3;
         } else {
-            $eligible    = User::whereIn('role', ['estimator', 'head_estimator'])->where('NON_MU', 'yes')->get();
+            $eligible    = User::whereIn('role', ['estimator', 'head_estimator'])->active()->where('NON_MU', 'yes')->get();
             $assignCount = 2;
         }
 
@@ -332,7 +332,7 @@ class AllocationController extends Controller
             'projects',
         ]);
 
-        $allEstimators = User::whereIn('role', ['estimator', 'head_estimator'])->orderBy('name')->get();
+        $allEstimators = User::estimatorOptions($allocation->estimators->pluck('id'));
         $limit         = $allocation->job_type === 'MU' ? 3 : 2;
 
         // Build slot data: each slot has a letter, the current estimator, their pivot status, and linked project
@@ -391,7 +391,7 @@ class AllocationController extends Controller
 
             } elseif ($allocation->job_type === 'NON_MU' && $newJobType === 'MU') {
                 // Auto-assign a third estimator using the same logic as store()
-                $eligible = User::whereIn('role', ['estimator', 'head_estimator'])
+                $eligible = User::whereIn('role', ['estimator', 'head_estimator'])->active()
                     ->where('MU', 'yes')
                     ->whereNotIn('id', $allocation->estimators->pluck('id'))
                     ->get();
@@ -796,7 +796,8 @@ class AllocationController extends Controller
 
         $currentDate = Carbon::create($year, $month, 1);
 
-        // Build label maps based on insertion order (id asc)
+        // Build label maps based on insertion order (id asc). Deactivated users stay in
+        // the pools so everyone else keeps the same label.
         $muPool = User::whereIn('role', ['estimator', 'head_estimator'])
             ->where('MU', 'yes')->orderBy('id')->get();
         $nonMuPool = User::whereIn('role', ['estimator', 'head_estimator'])
@@ -828,6 +829,12 @@ class AllocationController extends Controller
             ->whereMonth('assigned_date', $month)
             ->whereYear('assigned_date', $year)
             ->get();
+
+        // Deactivated estimators only appear in months where they had jobs.
+        $estimatorsWithJobs = $allocations->flatMap(fn($a) => $a->estimators->pluck('id'))->unique();
+        $estimators = $estimators
+            ->filter(fn($e) => $e->is_active || $estimatorsWithJobs->contains($e->id))
+            ->values();
 
         // Index: $jobsByDateAndUser['Y-m-d'][userId] = [allocations]
         // Also build submitted map: [estimatorId => [allocationId, ...]]

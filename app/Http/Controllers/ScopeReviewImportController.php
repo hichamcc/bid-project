@@ -75,7 +75,7 @@ class ScopeReviewImportController extends Controller
         $parsed = $this->parser->parseSheet($path, $request->sheet);
 
         $columnMapping = $this->parser->autoMapColumns($parsed['header']);
-        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->orderBy('name')->get();
+        $estimators = User::whereIn('role', ['estimator', 'head_estimator'])->active()->orderBy('name')->get();
 
         // Paginate rows into batches so each commit POST stays small.
         $totalRows   = count($parsed['rows']);
