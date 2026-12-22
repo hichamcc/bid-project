@@ -335,7 +335,7 @@
                     // Latest entry truncates; "+ Add" stays visible on the right.
                     return '<span style="cursor:pointer;display:flex;gap:6px">' +
                         '<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-                        '<span class="pg-muted">' + esc(n.author) + ', ' + esc(n.at) + ':</span> ' + esc(n.body) + '</span>' +
+                        esc(n.body) + '</span>' +
                         (n.files ? '<span class="pg-muted" style="flex:none">📎' + n.files + '</span>' : '') +
                         (p.data.notes_count > 1 ? '<span class="pg-muted" style="flex:none">+' + (p.data.notes_count - 1) + ' more</span>' : '') +
                         add + '</span>';
