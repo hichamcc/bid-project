@@ -296,6 +296,7 @@ class ProposalController extends Controller
     public function edit(Request $request, Proposal $proposal)
     {
         $projects = Project::all();
+        $proposal->load('notes.files');
 
         // The list page's popup fetches just the form.
         if ($request->ajax()) {
@@ -333,7 +334,8 @@ class ProposalController extends Controller
             'result_gc' => 'nullable|in:pending,win,loss',
             'result_art' => 'nullable|in:pending,win,loss',
             'gc_price' => 'nullable|numeric|min:0',
-        ]);
+        ] + ProposalNoteFile::rules('proposal_files', false), ProposalNoteFile::messages('proposal_files'));
+        unset($validated['proposal_files']);
 
         // Check if changing to a project that already has a different proposal
         if ($validated['project_id'] != $proposal->project_id) {
@@ -365,7 +367,14 @@ class ProposalController extends Controller
             }
         }
 
-        $proposal->update($validated);
+        // Files picked on the edit form are added as a new entry in the Proposal column.
+        $files = (array) $request->file('proposal_files', []);
+        DB::transaction(function () use ($proposal, $validated, $files) {
+            $proposal->update($validated);
+            if ($files) {
+                ProposalNote::createWithFiles($proposal, Auth::id(), $files);
+            }
+        });
 
         return $this->redirectToList($request)
             ->with('success', 'Proposal updated successfully.');

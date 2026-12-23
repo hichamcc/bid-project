@@ -106,27 +106,7 @@
                     </div>
 
                     <!-- Proposal files (saved as the first entry in the Proposal column) -->
-                    <div class="mb-6">
-                        <label for="proposal_files" class="block text-sm font-medium text-gray-700 mb-2">
-                            Proposal Files
-                        </label>
-                        <input type="file"
-                               id="proposal_files"
-                               name="proposal_files[]"
-                               multiple
-                               accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.eml,.msg"
-                               class="w-full text-sm text-gray-600 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:text-sm file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200">
-                        <p class="mt-1 text-xs text-gray-500">PDF, Word, Excel, images or emails — up to 10 files, 20 MB each.</p>
-                        @foreach(['proposal_files', 'proposal_files.*'] as $field)
-                            @error($field)
-                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                            @enderror
-                        @endforeach
-                        {{-- Browsers can't keep picked files across a failed submit. --}}
-                        @if($errors->any() || session('error'))
-                            <p class="mt-1 text-sm text-amber-600">If you picked files, please choose them again.</p>
-                        @endif
-                    </div>
+                    @include('admin.proposals.partials.proposal-files-field')
 
                     <!-- GC confirmed receipt (colours the submitted date green/red on the list) -->
                     <div class="mb-6">

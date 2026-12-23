@@ -89,6 +89,9 @@
                         @enderror
                     </div>
 
+                    <!-- Proposal files: existing ones listed, new picks saved as a new entry -->
+                    @include('admin.proposals.partials.proposal-files-field', ['proposal' => $proposal])
+
                     <!-- GC confirmed receipt (colours the submitted date green/red on the list) -->
                     <div class="mb-6">
                         <label class="flex items-center">
