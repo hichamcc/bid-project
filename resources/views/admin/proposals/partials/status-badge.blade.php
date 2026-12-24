@@ -8,7 +8,7 @@
 @endphp
 @if($status && isset($statusClasses[$status]))
     <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $statusClasses[$status] }}">
-        {{ \App\Models\Proposal::STATUSES[$status] }}
+        {{ \App\Models\Proposal::STATUS_LABELS[$status] }}
     </span>
 @else
     <span class="text-gray-400">-</span>

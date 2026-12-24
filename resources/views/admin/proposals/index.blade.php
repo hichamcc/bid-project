@@ -12,6 +12,25 @@
                         <h2 class="text-2xl font-semibold text-gray-900">Proposals Management</h2>
                         <a href="{{ route('admin.proposals.grid') }}" class="text-xs text-blue-600 hover:text-blue-800">Try the new grid view</a>
                     </div>
+                    {{-- Totals per status; click one to filter the list by it. --}}
+                    @php
+                        $countClasses = [
+                            'open'    => 'bg-blue-100 text-blue-800',
+                            'closed'  => 'bg-gray-200 text-gray-800',
+                            'on_hold' => 'bg-yellow-100 text-yellow-800',
+                        ];
+                    @endphp
+                    <div class="flex items-center gap-3">
+                        @foreach(\App\Models\Proposal::STATUSES as $statusValue => $statusLabel)
+                            <a href="{{ route('admin.proposals.index', request('status') === $statusValue ? [] : ['status' => $statusValue]) }}"
+                               title="{{ request('status') === $statusValue ? 'Show all' : 'Show only ' . $statusLabel }}"
+                               class="flex flex-col items-center px-4 py-2 rounded-lg {{ $countClasses[$statusValue] ?? 'bg-gray-100 text-gray-800' }}"
+                               style="min-width: 6rem; {{ request('status') === $statusValue ? 'box-shadow: 0 0 0 2px currentColor;' : '' }}">
+                                <span class="text-2xl font-semibold leading-tight">{{ $statusCounts[$statusValue] ?? 0 }}</span>
+                                <span class="text-xs font-medium uppercase">{{ $statusLabel }}</span>
+                            </a>
+                        @endforeach
+                    </div>
                     <button type="button" onclick="pnForm.openCreate()"
                             class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
                         Add New Proposal
@@ -181,7 +200,6 @@
                                 @foreach(\App\Models\Proposal::STATUSES as $statusValue => $statusLabel)
                                     <option value="{{ $statusValue }}">{{ $statusLabel }}</option>
                                 @endforeach
-                                <option value="none">Not set</option>
                             </select>
                         </div>
                         @foreach(['result_gc' => 'GC Result', 'result_art' => 'ART Result'] as $resultField => $resultLabel)
@@ -262,7 +280,6 @@
                             <th class="px-3 py-2">
                                 <select name="status" form="proposalFilters">
                                     <option value="">All</option>
-                                    <option value="none" {{ request('status') === 'none' ? 'selected' : '' }}>Not set</option>
                                     @foreach(\App\Models\Proposal::STATUSES as $statusValue => $statusLabel)
                                         <option value="{{ $statusValue }}" {{ request('status') === $statusValue ? 'selected' : '' }}>{{ $statusLabel }}</option>
                                     @endforeach

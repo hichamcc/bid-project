@@ -20,11 +20,17 @@ class Proposal extends Model
      */
     public const FOLLOW_UPS_ENABLED = false;
 
+    // Statuses that can be picked in forms, filters and bulk edit.
     public const STATUSES = [
         'open'     => 'Open',
         'closed'   => 'Closed',
-        'inactive' => 'Inactive',
         'on_hold'  => 'On Hold',
+    ];
+
+    // Labels for display: the pickable statuses plus retired ones that older
+    // proposals may still have ("inactive" was removed at the client's request).
+    public const STATUS_LABELS = self::STATUSES + [
+        'inactive' => 'Inactive',
     ];
 
     protected $fillable = [
@@ -122,7 +128,7 @@ class Proposal extends Model
      */
     public function getStatusLabel(): string
     {
-        return self::STATUSES[$this->status] ?? '-';
+        return self::STATUS_LABELS[$this->status] ?? '-';
     }
 
     /**

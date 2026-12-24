@@ -41,7 +41,6 @@
                             @foreach(\App\Models\Proposal::STATUSES as $value => $label)
                                 <option value="{{ $value }}">{{ $label }}</option>
                             @endforeach
-                            <option value="none">Not set</option>
                         </select>
                     </th>
                     <th><input class="gc-filter" data-filter-col="4" placeholder="$"></th>

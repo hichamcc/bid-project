@@ -194,7 +194,13 @@ class ProposalController extends Controller
         $otherGcOptions = $proposalProjects->flatMap(fn($project) => array_keys($project->other_gc))
                                            ->filter()->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
 
-        return view('admin.proposals.index', compact('proposals', 'projects', 'estimators', 'gcOptions', 'otherGcOptions'));
+        // Totals per status for the header (all proposals, not just the filtered page).
+        $statusCounts = Proposal::whereIn('status', array_keys(Proposal::STATUSES))
+                                ->selectRaw('status, COUNT(*) as total')
+                                ->groupBy('status')
+                                ->pluck('total', 'status');
+
+        return view('admin.proposals.index', compact('proposals', 'projects', 'estimators', 'gcOptions', 'otherGcOptions', 'statusCounts'));
     }
 
     /**
@@ -314,7 +320,8 @@ class ProposalController extends Controller
         $validated = $request->validate([
             'project_id' => 'required|exists:projects,id',
             'job_number' => 'nullable|string|max:255',
-            'status' => 'nullable|in:' . implode(',', array_keys(Proposal::STATUSES)),
+            // STATUS_LABELS so an older proposal can keep its retired status when edited.
+            'status' => 'nullable|in:' . implode(',', array_keys(Proposal::STATUS_LABELS)),
             'submission_date' => 'nullable|date',
             'responded' => 'nullable|in:yes,no',
             'first_follow_up_date' => 'nullable|date',

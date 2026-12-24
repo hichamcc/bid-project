@@ -63,12 +63,17 @@
                         <select id="status"
                                 name="status"
                                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 @error('status') border-red-500 @enderror">
-                            <option value="">Not set</option>
+                            {{-- Older proposals may have no status or the retired "Inactive" one:
+                                 keep that value selectable so saving doesn't change it silently. --}}
+                            @if(!$proposal->status)
+                                <option value="">Not set</option>
+                            @elseif(!isset(\App\Models\Proposal::STATUSES[$proposal->status]))
+                                <option value="{{ $proposal->status }}" {{ old('status', $proposal->status) === $proposal->status ? 'selected' : '' }}>{{ $proposal->getStatusLabel() }}</option>
+                            @endif
                             @foreach(\App\Models\Proposal::STATUSES as $statusValue => $statusLabel)
                                 <option value="{{ $statusValue }}" {{ old('status', $proposal->status) === $statusValue ? 'selected' : '' }}>{{ $statusLabel }}</option>
                             @endforeach
                         </select>
-                        <p class="mt-1 text-xs text-gray-500">Set to Inactive when there is no response from the GC.</p>
                         @error('status')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror

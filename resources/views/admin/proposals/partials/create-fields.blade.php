@@ -84,7 +84,6 @@
                                 <option value="{{ $statusValue }}" {{ old('status', 'open') === $statusValue ? 'selected' : '' }}>{{ $statusLabel }}</option>
                             @endforeach
                         </select>
-                        <p class="mt-1 text-xs text-gray-500">Set to Inactive when there is no response from the GC.</p>
                         @error('status')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror

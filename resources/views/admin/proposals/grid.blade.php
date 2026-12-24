@@ -122,7 +122,6 @@
                     @foreach(\App\Models\Proposal::STATUSES as $statusValue => $statusLabel)
                         <option value="{{ $statusValue }}">{{ $statusLabel }}</option>
                     @endforeach
-                    <option value="none">Not set</option>
                 </select>
             </div>
             @foreach(['result_gc' => 'GC Result', 'result_art' => 'ART Result'] as $resultField => $resultLabel)
@@ -160,7 +159,7 @@
     window.pnReturnTo = 'grid';
 
     (function () {
-        const STATUS_LABELS = @json(\App\Models\Proposal::STATUSES);
+        const STATUS_LABELS = @json(\App\Models\Proposal::STATUS_LABELS);
         const STATUS_CLASSES = { open: 'pg-blue', closed: 'pg-gray', inactive: 'pg-red', on_hold: 'pg-yellow' };
         const RESULT_LABELS = { win: 'Win', loss: 'Loss', pending: 'Pending' };
         const RESULT_CLASSES = { win: 'pg-green', loss: 'pg-red', pending: 'pg-yellow' };
