@@ -2,7 +2,15 @@
 
 namespace App\Support;
 
+use App\Models\Allocation;
+use App\Models\ScopeReview;
+use Carbon\CarbonInterface;
+
 /**
+ * The year in a job number is the later of the due-date year and the current year:
+ * a project due in 2027 gets a 27 number even when approved in 2026, and anything
+ * approved from 2027 on gets at least 27. No due date → the current year.
+ *
  * Job number formats:
  *   - up to 2026: {yy}{seq}, e.g. 26985, then 261000 once the 3-digit sequence runs out;
  *   - from 2027:  {yy}-{seq}, e.g. 27-001 … 27-999, 27-1000.
@@ -38,5 +46,73 @@ class JobNumber
             ->orderByRaw("CAST(LEFT({$column}, 2) AS UNSIGNED) {$direction}")
             ->orderByRaw("CAST(SUBSTRING({$column}, IF({$column} REGEXP '^[0-9]{2}-', 4, 3)) AS UNSIGNED) {$direction}")
             ->orderBy($column, $direction);
+    }
+
+    /** Two-digit year prefix for a project with this due date ("26", "27", …). */
+    public static function yearPrefixFor(?CarbonInterface $dueDate): string
+    {
+        $year = max((int) now()->format('Y'), $dueDate ? (int) $dueDate->format('Y') : 0);
+
+        return substr((string) $year, -2);
+    }
+
+    /**
+     * Next free job number for a project with this due date.
+     *   - 2027 and later: {yy}-{seq}, 3 digits minimum: 27-001 … 27-999, 27-1000.
+     *   - Up to 2026: {yy}{seq}: 26985 → 26986, and 26999 → 261000 once the
+     *     3-digit sequence runs out.
+     * Numbers already used by Distribution jobs and scope reviews are both counted.
+     */
+    public static function next(?CarbonInterface $dueDate = null): string
+    {
+        $yearPrefix = self::yearPrefixFor($dueDate);
+
+        if ((int) $yearPrefix >= 27) {
+            $maxSeq = max(
+                self::maxDashedSequence(Allocation::query(), 'job_number', $yearPrefix),
+                self::maxDashedSequence(ScopeReview::query(), 'project_number', $yearPrefix)
+            );
+
+            return $yearPrefix . '-' . str_pad((string) ($maxSeq + 1), 3, '0', STR_PAD_LEFT);
+        }
+
+        $maxForYear = max(
+            (int) self::maxNumericJobNumber(Allocation::query(), 'job_number', $yearPrefix),
+            (int) self::maxNumericJobNumber(ScopeReview::query(), 'project_number', $yearPrefix)
+        );
+
+        if ($maxForYear === 0) {
+            return $yearPrefix . '0001';
+        }
+
+        // 3-digit sequence used up: 26999 would roll into 27000, so jump to 261000.
+        if ($maxForYear === (int) ($yearPrefix . '999')) {
+            return $yearPrefix . '1000';
+        }
+
+        return (string) ($maxForYear + 1);
+    }
+
+    /**
+     * Highest job number for a year: the 2-digit prefix followed by a 3- or
+     * 4-digit sequence (e.g. 26985 or 261000). Anything else is ignored.
+     */
+    private static function maxNumericJobNumber($query, string $column, string $prefix): ?string
+    {
+        return $query->whereRaw("{$column} REGEXP ?", ['^' . $prefix . '[0-9]{3,4}$'])
+            ->orderByRaw("CAST({$column} AS UNSIGNED) DESC")
+            ->value($column);
+    }
+
+    /**
+     * Highest sequence for a year in the 2027+ format: the part after the dash
+     * of "{yy}-{seq}" (27-042 → 42), or 0 when there is none yet.
+     */
+    private static function maxDashedSequence($query, string $column, string $prefix): int
+    {
+        return (int) $query->toBase()
+            ->whereRaw("{$column} REGEXP ?", ['^' . $prefix . '-[0-9]{3,}$'])
+            ->selectRaw("MAX(CAST(SUBSTRING_INDEX({$column}, '-', -1) AS UNSIGNED)) AS seq")
+            ->value('seq');
     }
 }
