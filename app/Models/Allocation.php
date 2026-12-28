@@ -37,7 +37,7 @@ class Allocation extends Model
     {
         $name = $this->projects()->value('name');
         if (!$name) return null;
-        // Strip leading number+letter+dot prefix (e.g. "1111A. ", "27-001A. " or "(NC) 26077. ") leaving just the name
+        // Strip leading number+letter+dot prefix (e.g. "1111A. ", "27-0001A. " or "(NC) 26077. ") leaving just the name
         return \App\Support\JobNumber::stripFromName($name) ?: null;
     }
 }

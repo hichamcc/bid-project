@@ -13,21 +13,21 @@ use Carbon\CarbonInterface;
  *
  * Job number formats:
  *   - up to 2026: {yy}{seq}, e.g. 26985, then 261000 once the 3-digit sequence runs out;
- *   - from 2027:  {yy}-{seq}, e.g. 27-001 … 27-999, 27-1000.
- * Project names start with the number plus an optional estimator letter: "27-001A. Project Name".
+ *   - from 2027:  {yy}-{seq}, 4 digits: 27-0001 … 27-9999 (then 27-10000).
+ * Project names start with the number plus an optional estimator letter: "27-0001A. Project Name".
  */
 class JobNumber
 {
     /** Leading "{number}{letter}. " of a project name; group 1 is the number + letter. */
     public const NAME_PREFIX = '/^([^0-9]*[0-9]+(?:-[0-9]+)?[A-Za-z]*)\.\s*/';
 
-    /** "27-001A. Project Name" → "Project Name" */
+    /** "27-0001A. Project Name" → "Project Name" */
     public static function stripFromName(?string $name): string
     {
         return trim(preg_replace(self::NAME_PREFIX, '', (string) $name));
     }
 
-    /** "27-001A. Project Name" → "27-001A", or null when the name has no number prefix. */
+    /** "27-0001A. Project Name" → "27-0001A", or null when the name has no number prefix. */
     public static function fromName(?string $name): ?string
     {
         return preg_match(self::NAME_PREFIX, (string) $name, $m) ? trim($m[1]) : null;
@@ -48,6 +48,15 @@ class JobNumber
             ->orderBy($column, $direction);
     }
 
+    /** Digits in the sequence part of a 2027+ number: 27-0001. */
+    public const SEQ_DIGITS = 4;
+
+    /** "27" + 42 → "27-0042" */
+    public static function dashed(string $yearPrefix, int $seq): string
+    {
+        return $yearPrefix . '-' . str_pad((string) $seq, self::SEQ_DIGITS, '0', STR_PAD_LEFT);
+    }
+
     /** Two-digit year prefix for a project with this due date ("26", "27", …). */
     public static function yearPrefixFor(?CarbonInterface $dueDate): string
     {
@@ -58,7 +67,7 @@ class JobNumber
 
     /**
      * Next free job number for a project with this due date.
-     *   - 2027 and later: {yy}-{seq}, 3 digits minimum: 27-001 … 27-999, 27-1000.
+     *   - 2027 and later: {yy}-{seq}, 4 digits minimum: 27-0001 … 27-9999, 27-10000.
      *   - Up to 2026: {yy}{seq}: 26985 → 26986, and 26999 → 261000 once the
      *     3-digit sequence runs out.
      * Numbers already used by Distribution jobs and scope reviews are both counted.
@@ -73,7 +82,7 @@ class JobNumber
                 self::maxDashedSequence(ScopeReview::query(), 'project_number', $yearPrefix)
             );
 
-            return $yearPrefix . '-' . str_pad((string) ($maxSeq + 1), 3, '0', STR_PAD_LEFT);
+            return self::dashed($yearPrefix, $maxSeq + 1);
         }
 
         $maxForYear = max(
@@ -106,12 +115,12 @@ class JobNumber
 
     /**
      * Highest sequence for a year in the 2027+ format: the part after the dash
-     * of "{yy}-{seq}" (27-042 → 42), or 0 when there is none yet.
+     * of "{yy}-{seq}" (27-0042 → 42, also old 3-digit 27-042), or 0 when there is none yet.
      */
     private static function maxDashedSequence($query, string $column, string $prefix): int
     {
         return (int) $query->toBase()
-            ->whereRaw("{$column} REGEXP ?", ['^' . $prefix . '-[0-9]{3,}$'])
+            ->whereRaw("{$column} REGEXP ?", ['^' . $prefix . '-[0-9]+$'])
             ->selectRaw("MAX(CAST(SUBSTRING_INDEX({$column}, '-', -1) AS UNSIGNED)) AS seq")
             ->value('seq');
     }

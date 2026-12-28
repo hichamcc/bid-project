@@ -581,7 +581,7 @@ class ProjectController extends Controller
     private function deriveJobNumber(string $projectName, int $projectId): string
     {
         // Same prefix pattern as Allocation::getProjectNameAttribute()
-        // (e.g. "1111A. Some Name" -> "1111A", "27-001A. Some Name" -> "27-001A").
+        // (e.g. "1111A. Some Name" -> "1111A", "27-0001A. Some Name" -> "27-0001A").
         // Falls back to the project id when no such prefix exists, since job_number
         // must stay unique and manually-named projects often share the same free-text name.
         return JobNumber::fromName($projectName) ?? 'PRJ-' . $projectId;
