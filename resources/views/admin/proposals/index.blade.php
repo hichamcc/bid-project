@@ -17,6 +17,7 @@
                         $countClasses = [
                             'open'    => 'bg-blue-100 text-blue-800',
                             'closed'  => 'bg-gray-200 text-gray-800',
+                            'closed_no_activity' => 'bg-red-100 text-red-800',
                             'on_hold' => 'bg-yellow-100 text-yellow-800',
                         ];
                     @endphp
@@ -27,7 +28,7 @@
                                class="flex flex-col items-center px-4 py-2 rounded-lg {{ $countClasses[$statusValue] ?? 'bg-gray-100 text-gray-800' }}"
                                style="min-width: 6rem; {{ request('status') === $statusValue ? 'box-shadow: 0 0 0 2px currentColor;' : '' }}">
                                 <span class="text-2xl font-semibold leading-tight">{{ $statusCounts[$statusValue] ?? 0 }}</span>
-                                <span class="text-xs font-medium uppercase">{{ $statusLabel }}</span>
+                                <span class="text-xs font-medium uppercase text-center">{{ $statusLabel }}</span>
                             </a>
                         @endforeach
                     </div>

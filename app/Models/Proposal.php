@@ -24,6 +24,7 @@ class Proposal extends Model
     public const STATUSES = [
         'open'     => 'Open',
         'closed'   => 'Closed',
+        'closed_no_activity' => 'Closed – No Further Activity',
         'on_hold'  => 'On Hold',
     ];
 

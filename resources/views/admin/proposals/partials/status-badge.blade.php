@@ -2,6 +2,7 @@
     $statusClasses = [
         'open'     => 'bg-blue-100 text-blue-800',
         'closed'   => 'bg-gray-200 text-gray-800',
+        'closed_no_activity' => 'bg-red-100 text-red-800',
         'inactive' => 'bg-red-100 text-red-800',
         'on_hold'  => 'bg-yellow-100 text-yellow-800',
     ];

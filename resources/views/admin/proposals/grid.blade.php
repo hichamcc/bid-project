@@ -160,7 +160,7 @@
 
     (function () {
         const STATUS_LABELS = @json(\App\Models\Proposal::STATUS_LABELS);
-        const STATUS_CLASSES = { open: 'pg-blue', closed: 'pg-gray', inactive: 'pg-red', on_hold: 'pg-yellow' };
+        const STATUS_CLASSES = { open: 'pg-blue', closed: 'pg-gray', closed_no_activity: 'pg-red', inactive: 'pg-red', on_hold: 'pg-yellow' };
         const RESULT_LABELS = { win: 'Win', loss: 'Loss', pending: 'Pending' };
         const RESULT_CLASSES = { win: 'pg-green', loss: 'pg-red', pending: 'pg-yellow' };
         // Empty while follow-ups are switched off (see Proposal::FOLLOW_UPS_ENABLED)
